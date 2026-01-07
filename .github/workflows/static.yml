@@ -1,0 +1,108 @@
+name: CI + GitHub Pages
+
+on:
+  push:
+    branches: [ dev, qa, main ]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  # ---------------- CI (ALL BRANCHES) ----------------
+  ci:
+    name: JS Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+      - run: npm test
+
+  # ---------------- DEPLOY QA ----------------
+  deploy-qa:
+    name: Deploy QA
+    needs: ci
+    if: github.ref == 'refs/heads/qa'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare QA site
+        run: |
+          mkdir -p dist/qa
+          cp index.html app.js style.css dist/qa/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages (QA)
+        uses: actions/deploy-pages@v4
+
+  # ---------------- PLAYWRIGHT ON QA ----------------
+  playwright-qa:
+    name: Playwright Tests on QA
+    needs: deploy-qa
+    if: github.ref == 'refs/heads/qa'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: |
+          pip install playwright
+          playwright install --with-deps
+
+      - name: Run Playwright on QA
+        env:
+          BASE_URL: https://ashokrayal.github.io/sample-webapp/qa/
+        run: python tests/ui_test.py
+
+  # ---------------- DEPLOY PROD (MANUAL APPROVAL) ----------------
+  deploy-prod:
+    name: Deploy PROD
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production   # manual approval gate
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare PROD site
+        run: |
+          mkdir -p dist/prod
+          cp index.html app.js style.css dist/prod/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages (PROD)
+        uses: actions/deploy-pages@v4
