@@ -1,0 +1,39 @@
+# --------------------
+# Node / JS
+# --------------------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# --------------------
+# Python
+# --------------------
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --------------------
+# Playwright
+# --------------------
+playwright-report/
+test-results/
+
+# --------------------
+# OS / Editor
+# --------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --------------------
+# Build / Deploy
+# --------------------
+dist/
+
+# --------------------
+# Env files
+# --------------------
+.env
+.env.*
